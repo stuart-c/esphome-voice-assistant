@@ -19,7 +19,7 @@ jobs:
       files: |
         voice-assistant.factory.yaml
         voice-assistant-display.factory.yaml
-      esphome-version: 2026.10.0
+      esphome-version: 2026.12.0b1
       release-version: dev
 
   upload-to-release:

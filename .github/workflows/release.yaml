@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version tag (e.g. 2026.10.0)"
+        description: "Release version tag (e.g. 2026.12.0b1)"
         required: true
-        default: "2026.10.0"
+        default: "2026.12.0b1"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -25,7 +25,7 @@ jobs:
       files: |
         voice-assistant.factory.yaml
         voice-assistant-display.factory.yaml
-      esphome-version: 2026.10.0
+      esphome-version: 2026.12.0b1
       release-summary: ${{ github.event_name == 'release' && github.event.release.body || '' }}
       release-url: ${{ github.event_name == 'release' && github.event.release.html_url || '' }}
       release-version: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.version }}
