@@ -25,7 +25,8 @@ jobs:
           - voice-assistant-display
 
         esphome-version:
-          - stable
+          # Re-enable once ESPHome 2026.12.0 is promoted to stable
+          # - stable
           - beta
           - dev
     steps:
