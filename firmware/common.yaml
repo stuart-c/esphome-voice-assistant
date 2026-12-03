@@ -53,7 +53,7 @@ esphome:
   name: ${name}
   friendly_name: Voice Assistant
   name_add_mac_suffix: true
-  min_version: 2026.6.0
+  min_version: 2026.11.0
   on_boot:
     - priority: 375
       then:
@@ -867,7 +867,15 @@ micro_wake_word:
                           else:
                             - if:
                                 condition:
-                                  switch.is_on: wake_sound
+                                  lambda: return id(va).is_wake_word_audio_active();
+                                then:
+                                  - lambda: id(voice_assistant_phase) = ${voice_assist_waiting_for_command_phase_id};
+                                  - script.execute: control_leds
+                            - if:
+                                condition:
+                                  and:
+                                    - switch.is_on: wake_sound
+                                    - lambda: return !id(va).is_wake_word_audio_active();
                                 then:
                                   - script.execute:
                                       id: play_sound
@@ -917,6 +925,9 @@ voice_assistant:
     channels: $which_mic #correct that it's left/right cannel OR number of channels?
   media_player: external_media_player
   micro_wake_word: mww
+  wake_word_audio:
+    buffer_duration: 1500ms
+    timeout: 2s
   use_wake_word: false
   noise_suppression_level: 0 #2 #0
   auto_gain: 0 dbfs
@@ -951,12 +962,35 @@ voice_assistant:
               id: play_sound
               priority: true
               sound_file: "error_cloud_expired"
+    - if:
+        condition:
+          - lambda: return code == "wake-word-verification-timeout";
+        then:
+          - delay: 1s
+          - lambda: id(voice_assistant_phase) = ${voice_assist_idle_phase_id};
+          - script.execute: control_leds
   # When the voice assistant starts: Play a wake up sound, duck audio.
   on_start:
-    - mixer_speaker.apply_ducking:
-        id: media_mixing_input
-        decibel_reduction: 30 #20  # Number of dB quieter; higher implies more quiet, 0 implies full volume
-        duration: 0.0s         # The duration of the transition (default is no transition)
+    - if:
+        condition:
+          lambda: return !id(va).is_wake_word_audio_active();
+        then:
+          - mixer_speaker.apply_ducking:
+              id: media_mixing_input
+              decibel_reduction: 30 #20  # Number of dB quieter; higher implies more quiet, 0 implies full volume
+              duration: 0.0s         # The duration of the transition (default is no transition)
+  on_wake_word_detected:
+    - if:
+        condition:
+          lambda: return id(va).is_wake_word_audio_active();
+        then:
+          - mixer_speaker.apply_ducking:
+              id: media_mixing_input
+              decibel_reduction: 30 #20
+              duration: 0.0s
+  on_wake_word_rejected:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_idle_phase_id};
+    - script.execute: control_leds
   on_listening:
     - lambda: id(voice_assistant_phase) = ${voice_assist_waiting_for_command_phase_id};
     - script.execute: control_leds
